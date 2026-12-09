@@ -13,21 +13,28 @@ Built as a capstone prototype for a Systems Analysis and Design course.
 | Expense categorization | Must Have | Category picker; Dashboard and Report group by category |
 | Savings goal creation | Must Have | Budgets & goals → Savings goals |
 | Savings progress tracking | Must Have | "Add to goal" updates the progress % right away |
-| Financial dashboard | Should Have | Dashboard screen |
+| Financial dashboard | Should Have | Overview screen (Home and Dashboard merged) |
 | Monthly budgets | Should Have | Budgets & goals → total and per-category budgets |
-| Budget warnings | Should Have | Home and Dashboard (amber at 80%, red when over) |
+| Budget warnings | Should Have | Overview screen (amber at 80%, red when over) |
 | Spending charts | Could Have | 6-month income vs. expenses; daily spending |
 | Financial insights | Could Have | Spending report → Insights |
+
+Added in the second sprint:
+
+- **Overview screen**: Home and Dashboard merged into one screen with a month picker
+- **Color**: each category has its own color, plus a five-color **theme picker** (Mint, Ocean, Berry, Sunset, Lavender)
+- **Goal reasons**: an optional "Why are you saving?" note shown on each goal
+- **How it works**: three first-time steps on the Overview, which can be hidden and shown again
+- **Recurring transactions**: tick "Repeats every month" for rent, bills or a paycheck
 
 Extras: input validation with clear error messages, transaction search and filters, undo after deleting, copy-to-clipboard report, and JSON backup/restore.
 
 ## Screens (screen flow)
 
-1. **Home** – this month's balance, budget warnings, recent activity, navigation
-2. **Add transaction** – income/expense entry form plus full transaction history
-3. **Budgets & goals** – monthly budget, category budgets, savings goals
-4. **Dashboard** – income, expenses, savings, budget used, category bars, goal progress, 6-month chart
-5. **Spending report** – category table, daily spending chart, insights, top expenses
+1. **Overview** – balance, where it went, how-it-works steps, budget warnings, stats, category bars, goal progress, recent activity, 6-month chart
+2. **Add transaction** – income/expense entry form, repeating transactions, full transaction history
+3. **Budgets & goals** – monthly budget, category budgets, savings goals with reasons
+4. **Spending report** – category table, daily spending chart, insights, top expenses
 
 ## Data model (class diagram)
 
@@ -39,7 +46,9 @@ Each record is stored as a plain object:
 // Expense
 { id, kind: "exp", amount, category, date, desc }
 // SavingsGoal
-{ id, kind: "goal", name, target, current }
+{ id, kind: "goal", name, why, target, current }
+// Recurring template (creates one Income/Expense per month)
+{ id, kind: "rec", type: "exp" | "inc", amount, category | source, desc, day, start, active, skip }
 // Budget (a feature, not a class in the diagram; category "__total" = overall monthly budget)
 { id, kind: "budget", category, amount }
 ```
