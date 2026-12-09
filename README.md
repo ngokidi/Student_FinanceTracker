@@ -1,2 +1,90 @@
-# Student_FinanceTracker
-A Student Finance Tracker that is mainly targeted for college students to help them manage their Finances.
+# Student Finance Tracker
+
+A beginner-friendly personal finance app for college students. Record income and expenses, set monthly and category budgets, create savings goals, and see your progress on a dashboard and a detailed spending report.
+
+Built as a capstone prototype for a Systems Analysis and Design course.
+
+## Features
+
+| Backlog item | Priority | Where it lives |
+|---|---|---|
+| Record income | Must Have | Add transaction → Income |
+| Record expenses | Must Have | Add transaction → Expense |
+| Expense categorization | Must Have | Category picker; Dashboard and Report group by category |
+| Savings goal creation | Must Have | Budgets & goals → Savings goals |
+| Savings progress tracking | Must Have | "Add to goal" updates the progress % right away |
+| Financial dashboard | Should Have | Dashboard screen |
+| Monthly budgets | Should Have | Budgets & goals → total and per-category budgets |
+| Budget warnings | Should Have | Home and Dashboard (amber at 80%, red when over) |
+| Spending charts | Could Have | 6-month income vs. expenses; daily spending |
+| Financial insights | Could Have | Spending report → Insights |
+
+Extras: input validation with clear error messages, transaction search and filters, undo after deleting, copy-to-clipboard report, and JSON backup/restore.
+
+## Screens (screen flow)
+
+1. **Home** – this month's balance, budget warnings, recent activity, navigation
+2. **Add transaction** – income/expense entry form plus full transaction history
+3. **Budgets & goals** – monthly budget, category budgets, savings goals
+4. **Dashboard** – income, expenses, savings, budget used, category bars, goal progress, 6-month chart
+5. **Spending report** – category table, daily spending chart, insights, top expenses
+
+## Data model (class diagram)
+
+Each record is stored as a plain object:
+
+```js
+// Income
+{ id, kind: "inc", amount, source, date }
+// Expense
+{ id, kind: "exp", amount, category, date, desc }
+// SavingsGoal
+{ id, kind: "goal", name, target, current }
+// Budget (a feature, not a class in the diagram; category "__total" = overall monthly budget)
+{ id, kind: "budget", category, amount }
+```
+
+Data is saved in the browser's `localStorage`, so it stays on the device and browser where you entered it. No bank connections, logins, or card numbers are needed.
+
+## Run it locally
+
+No build step and no dependencies. Download `index.html` and double-click it, or serve the folder:
+
+```bash
+python3 -m http.server 8000
+# then open http://localhost:8000
+```
+
+## Publish on GitHub Pages
+
+1. Create a new repository on GitHub (for example `student-finance-tracker`).
+2. Upload `index.html` and `README.md` to the repository's main branch:
+   - **On the website:** *Add file → Upload files*, drag both files in, and commit.
+   - **Or with git:**
+     ```bash
+     git init
+     git add index.html README.md
+     git commit -m "Student Finance Tracker prototype"
+     git branch -M main
+     git remote add origin https://github.com/YOUR-USERNAME/student-finance-tracker.git
+     git push -u origin main
+     ```
+3. In the repository, go to **Settings → Pages**.
+4. Under *Build and deployment*, set **Source** to *Deploy from a branch*, pick **main** and **/ (root)**, then click **Save**.
+5. After a minute or two your app is live at
+   `https://YOUR-USERNAME.github.io/student-finance-tracker/`
+
+## Using the app
+
+- The first time it opens, it shows **sample data** so you can explore. Click **Start my own tracker**, or just add your first entry, to clear the sample and begin.
+- Use **Backup, restore & reset** at the bottom of the page to copy your data as JSON, restore it, or erase everything.
+
+## Tech
+
+A single HTML file with plain HTML, CSS, and JavaScript, plus Google Fonts (Inter, Space Grotesk). The charts are hand-drawn SVG, with no chart library.
+
+## Future ideas
+
+- Optional bank integration (postponed for security and privacy reasons)
+- Sync across devices with a backend and user accounts
+- Recurring transactions and CSV import/export
