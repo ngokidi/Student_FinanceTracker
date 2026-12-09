@@ -27,6 +27,7 @@ Added in the second sprint:
 - **How it works**: three first-time steps on the Overview, which can be hidden and shown again
 - **AI Spending Coach** (third sprint): a card on the Overview that turns the month's category totals, budgets, goals and repeating bills into three personal tips, each showing the numbers it is based on. In the version hosted in Claude it calls Claude directly. On GitHub Pages there is no safe way to call an AI service from a public page (it would expose an API key), so the button becomes **Copy AI prompt**: it copies the full coach prompt with your month summary, ready to paste into an AI chat. The coach never sees transaction descriptions or account numbers.
 - **Coach settings and memory rules** (fourth sprint): the coach remembers only three settings on this device (tip style, focus, and whether to share goal reasons). The month's numbers are sent fresh each time and never stored by the AI.
+- **Responsible AI guardrails** (fifth sprint): the coach's instructions now include accuracy, scope, fairness, transparency and privacy rules; it gets a calculated "left after expenses" figure so it never mistakes money under budget for spare cash; tips are labeled as AI suggestions; and the app refuses anything that looks like an account or card number.
 - **Recurring transactions**: tick "Repeats every month" for rent, bills or a paycheck
 
 Extras: input validation with clear error messages, transaction search and filters, undo after deleting, copy-to-clipboard report, and JSON backup/restore.
