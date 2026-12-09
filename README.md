@@ -25,6 +25,7 @@ Added in the second sprint:
 - **Color**: each category has its own color, plus a five-color **theme picker** (Mint, Ocean, Berry, Sunset, Lavender)
 - **Goal reasons**: an optional "Why are you saving?" note shown on each goal
 - **How it works**: three first-time steps on the Overview, which can be hidden and shown again
+- **AI Spending Coach** (third sprint): a card on the Overview that turns the month's category totals, budgets, goals and repeating bills into three personal tips, each showing the numbers it is based on. In the version hosted in Claude it calls Claude directly. On GitHub Pages there is no safe way to call an AI service from a public page (it would expose an API key), so the button becomes **Copy AI prompt**: it copies the full coach prompt with your month summary, ready to paste into an AI chat. The coach never sees transaction descriptions or account numbers.
 - **Recurring transactions**: tick "Repeats every month" for rent, bills or a paycheck
 
 Extras: input validation with clear error messages, transaction search and filters, undo after deleting, copy-to-clipboard report, and JSON backup/restore.
