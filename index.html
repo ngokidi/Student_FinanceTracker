@@ -19,7 +19,7 @@
 :root[data-accent=sunset]{--g:#fb923c;--gt:light-dark(#c2410c,#fdba74);--mist:light-dark(#fff1e6,#2a1a0e)}
 :root[data-accent=lavender]{--g:#a78bfa;--gt:light-dark(#6d28d9,#c4b5fd);--mist:light-dark(#f3effe,#1d1730)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.num{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
 h1{font-size:clamp(32px,5vw,44px);text-wrap:balance}h2{font-size:22px;margin-bottom:14px}h3{font-size:17px}
@@ -130,7 +130,7 @@ input[aria-invalid=true],select[aria-invalid=true]{border-color:var(--red)}
 .seg button{min-height:42px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:600 15px Inter,sans-serif;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 form[data-t=inc] .only-exp,form[data-t=exp] .only-inc{display:none}
-.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:15px}.chk input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--gt);flex:none}.chk small{color:var(--mut)}
+.chk[hidden]{display:none}.chk{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:15px}.chk input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:var(--gt);flex:none}.chk small{color:var(--mut)}
 .badge{display:inline-block;font-size:12px;font-weight:600;color:var(--gt);background:var(--mist);border-radius:10px;padding:1px 8px;margin-left:6px;white-space:nowrap}
 .impact{background:var(--mist);border-radius:14px;padding:18px;margin-bottom:28px}
 .filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}.filters>*{flex:1 1 150px;width:auto}
@@ -155,10 +155,11 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
         <label class="f only-inc"><span>Source</span><input name="source" list="srcs" maxlength="60" placeholder="Campus job, scholarship, family…"><em class="err"></em></label>
         <datalist id="srcs"></datalist>
         <label class="f"><span>Date</span><input type="date" name="date" id="tx-date"><em class="err"></em></label>
-        <label class="f only-exp"><span>Description <small>optional · no account or card numbers</small></span><input name="desc" maxlength="80" placeholder="What was it for?"><em class="err"></em></label>
+        <label class="f only-exp"><span>Description <small>optional · no account, card or phone numbers</small></span><input name="desc" maxlength="80" placeholder="What was it for?"><em class="err"></em></label>
         <label class="chk"><input type="checkbox" name="repeat" id="tx-repeat"><span><b>Repeats every month</b><br><small>For rent, a phone bill or a paycheck. We'll add it again on the same day each month.</small></span></label>
         <p class="formerr" role="alert"></p>
-        <button class="btn" type="submit" id="tx-submit">Save expense</button>
+        <p id="tx-editing" class="fine" hidden style="margin:0;color:var(--gt);font-weight:600">Editing a saved transaction. Change any field, then update.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit" id="tx-submit" style="flex:1">Save expense</button><button class="btn ghost" type="button" id="tx-cancel" hidden>Cancel edit</button></div>
       </form>
       <div id="rec-list" style="margin-top:28px"></div>
     </div>
@@ -291,7 +292,7 @@ const shiftM=(m,k)=>{let[y,mo]=m.split('-').map(Number);mo+=k;while(mo<1){mo+=12
 const daysIn=m=>{const[y,mo]=m.split('-').map(Number);return new Date(y,mo,0).getDate()};
 const uid=k=>k+'_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const sum=a=>a.reduce((s,x)=>s+(+x.amount||0),0);
-const parseAmt=v=>{const s=String(v??'').replace(/[$,\s]/g,'');if(s==='')return null;const n=Number(s);return isFinite(n)?Math.round(n*100)/100:NaN};
+const parseAmt=v=>{const s=String(v??'').replace(/[$,\s]/g,'');if(s==='')return null;if(!/^-?(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(s))return NaN;return Math.round(Number(s)*100)/100};
 
 /* ---------- data ---------- */
 let items={},sample=false,txType='exp',editingGoal=null;
@@ -347,8 +348,8 @@ $('#rec-list').addEventListener('click',e=>{const b=e.target.closest('[data-stop
 function setErr(form,name,msg){const el=form.elements[name];if(!el)return;el.setAttribute('aria-invalid',msg?'true':'false');const w=el.closest('.f'),e=w&&w.querySelector('.err');if(e)e.textContent=msg||''}
 function clearErr(form){[...form.elements].forEach(el=>{if(el.name)setErr(form,el.name,'')});const fe=form.querySelector('.formerr');if(fe)fe.textContent=''}
 const SENSITIVE=/\d(?:[\s-]?\d){8,}/;
-const sensErr=s=>SENSITIVE.test(String(s||''))?'This looks like an account or card number. Please leave it out — the app never needs it.':'';
-function amtErr(v,label,allowZero){if(v===null)return`Enter ${label} — it can't be blank.`;if(isNaN(v))return`Enter ${label} as a number, like 24.50.`;if(v<0||(!allowZero&&v===0))return`Enter ${label} greater than $0.`;if(v>1e7)return`That amount looks too large — check it.`;return''}
+const sensErr=s=>SENSITIVE.test(String(s||''))?'This looks like an account, card or phone number. Please leave it out — the app doesn\'t need it.':'';
+function amtErr(v,label,allowZero){if(v===null)return`Enter ${label} — it can't be blank.`;if(isNaN(v))return`Enter ${label} using only numbers, like 24.50.`;if(v<0||(!allowZero&&v===0))return`Enter ${label} greater than $0.`;if(v>1e7)return`That amount looks too large — check it.`;return''}
 function report(form,errs){let first=null;Object.entries(errs).forEach(([k,m])=>{setErr(form,k,m);if(m&&!first)first=form.elements[k]});const fe=form.querySelector('.formerr');if(fe)fe.textContent=first?'Please fix the highlighted field to save.':'';if(first)first.focus();return!first}
 
 /* ---------- transactions screen ---------- */
@@ -357,22 +358,26 @@ $('#tx-cat').innerHTML='<option value="">Choose a category</option>'+CATS.map(c=
 $('#cb-cat').innerHTML=CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 $('#h-cat').innerHTML='<option value="">All categories</option>'+CATS.map(c=>`<option>${esc(c)}</option>`).join('');
 $('#tx-date').value=today();
-function setType(t){txType=t;ftx.dataset.t=t;$$('#ftx .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#tx-submit').textContent=t==='exp'?'Save expense':'Save income';clearErr(ftx);renderImpact()}
+function setType(t){txType=t;ftx.dataset.t=t;$$('#ftx .seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));$('#tx-submit').textContent=editingTx?(t==='exp'?'Update expense':'Update income'):(t==='exp'?'Save expense':'Save income');clearErr(ftx);renderImpact()}
 $$('#ftx .seg button').forEach(b=>b.addEventListener('click',()=>setType(b.dataset.t)));
 ftx.addEventListener('submit',e=>{e.preventDefault();clearErr(ftx);const F=ftx.elements,amt=parseAmt(F.amount.value),errs={amount:amtErr(amt,'an amount')};
   if(!F.date.value)errs.date='Choose the date of this transaction.';
+  else if(F.date.value>yearAhead()&&futureOk!==F.date.value){errs.date='That date is more than a year away. If it\'s right, click Save again to confirm.';futureOk=F.date.value}
   if(txType==='exp'){if(!F.category.value)errs.category='Choose a category so we can track where it went.'}
   else if(!F.source.value.trim())errs.source='Enter where this money came from (job, scholarship…).';
   if(txType==='exp'&&sensErr(F.desc.value))errs.desc=sensErr(F.desc.value);if(txType==='inc'&&sensErr(F.source.value))errs.source=sensErr(F.source.value);
   if(!report(ftx,errs))return;
   const doc=txType==='exp'?{id:uid('exp'),kind:'exp',amount:amt,category:F.category.value,date:F.date.value,desc:F.desc.value.trim(),created:new Date().toISOString()}
     :{id:uid('inc'),kind:'inc',amount:amt,source:F.source.value.trim(),date:F.date.value,created:new Date().toISOString()};
-  const label=txType==='exp'?'Expense':'Income';
+  const label=txType==='exp'?'Expense':'Income';futureOk='';
+  if(editingTx&&items[editingTx]){const old=items[editingTx];const upd={...old,amount:amt,date:F.date.value,...(txType==='exp'?{category:doc.category,desc:doc.desc}:{source:doc.source})};put(upd);endTxEdit();toast(`${label} updated to ${money(amt)}.`,()=>put(old));F.amount.value='';F.desc.value='';F.source.value='';return}
   if(F.repeat.checked){leaveSample();const r={id:uid('rec'),kind:'rec',type:txType,amount:amt,day:+F.date.value.slice(8),start:F.date.value.slice(0,7),active:true,skip:[],...(txType==='exp'?{category:doc.category,desc:doc.desc}:{source:doc.source})};
     put(r);const n=applyRecurring();putMany(n);render();toast(`${label} of ${money(amt)} saved and set to repeat on day ${r.day} each month${n.length>1?` (${n.length} months added)`:''}.`)}
   else{put(doc);toast(`${label} of ${money(amt)} saved. Overview updated.`)}
   lastCat=doc.category||lastCat;F.amount.value='';F.desc.value='';F.source.value='';F.repeat.checked=false;F.amount.focus()});
-let lastCat='';
+let lastCat='',editingTx=null,futureOk='';
+const yearAhead=()=>{const t=new Date();t.setFullYear(t.getFullYear()+1);return t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())};
+function endTxEdit(){editingTx=null;$('#tx-cancel').hidden=true;$('#tx-repeat').closest('.chk').hidden=false;$('#tx-submit').textContent=txType==='exp'?'Save expense':'Save income';$('#tx-editing').hidden=true}
 $('#tx-cat').addEventListener('change',e=>{lastCat=e.target.value;renderImpact()});
 function renderImpact(){const el=$('#impact'),m=today().slice(0,7),s=summary(m);
   if(txType==='inc'){el.innerHTML=`<h3>${esc(mLabel(m))} income</h3><p class="num" style="font-size:30px;margin:6px 0 2px">${money(s.inc)}</p><p class="mut" style="margin:0">${s.I.length} entr${s.I.length===1?'y':'ies'} · ${money(s.net)} left after spending</p>`;return}
@@ -390,7 +395,11 @@ function renderHist(){const t=$('#h-type').value,c=$('#h-cat').value,m=$('#h-mon
   rows.sort((a,b)=>b.date.localeCompare(a.date)||(b.created||'').localeCompare(a.created||''));
   const el=$('#hist');if(!rows.length){el.innerHTML=`<div class="empty">${Object.keys(items).length?'No transactions match these filters.':'No transactions yet — add your first one.'}</div>`;return}
   const shown=rows.slice(0,200);
-  el.innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Category</th><th>Details</th><th class="r">Amount</th><th><span hidden>Delete</span></th></tr></thead><tbody>${shown.map(r=>`<tr><td>${esc(dLabel(r.date))}</td><td>${r.kind==='inc'?'Income':dot(r.category)+esc(r.category)}</td><td>${esc(r.kind==='inc'?r.source:r.desc)||'<span class="mut">—</span>'}${r.recId?'<span class="badge">Monthly</span>':''}</td><td class="r ${r.kind==='inc'?'pos':''}">${r.kind==='inc'?'+':'−'}${money(r.amount)}</td><td class="r"><button class="x" data-del="${esc(r.id)}" aria-label="Delete">Delete</button></td></tr>`).join('')}</tbody></table>${rows.length>200?`<p class="mut">Showing the latest 200 of ${rows.length}. Use the filters to narrow down.</p>`:''}<p class="mut" style="font-size:14px">${rows.length} shown · ${money(sum(rows.filter(r=>r.kind==='inc')))} in · ${money(sum(rows.filter(r=>r.kind==='exp')))} out</p>`}
+  el.innerHTML=`<table class="stack"><thead><tr><th>Date</th><th>Category</th><th>Details</th><th class="r">Amount</th><th><span hidden>Actions</span></th></tr></thead><tbody>${shown.map(r=>`<tr><td>${esc(dLabel(r.date))}</td><td>${r.kind==='inc'?'Income':dot(r.category)+esc(r.category)}</td><td>${esc(r.kind==='inc'?r.source:r.desc)||'<span class="mut">—</span>'}${r.recId?'<span class="badge">Monthly</span>':''}</td><td class="r ${r.kind==='inc'?'pos':''}">${r.kind==='inc'?'+':'−'}${money(r.amount)}</td><td class="r"><button class="x" data-edit="${esc(r.id)}" aria-label="Edit">Edit</button><button class="x" data-del="${esc(r.id)}" aria-label="Delete">Delete</button></td></tr>`).join('')}</tbody></table>${rows.length>200?`<p class="mut">Showing the latest 200 of ${rows.length}. Use the filters to narrow down.</p>`:''}<p class="mut" style="font-size:14px">${rows.length>200?`${rows.length.toLocaleString()} total · showing latest 200`:`${rows.length} shown`} · ${money(sum(rows.filter(r=>r.kind==='inc')))} in · ${money(sum(rows.filter(r=>r.kind==='exp')))} out</p>`}
+$('#hist').addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b||guard())return;const r=items[b.dataset.edit];if(!r)return;
+  editingTx=r.id;setType(r.kind);const F=ftx.elements;F.amount.value=(+r.amount).toFixed(2);F.date.value=r.date;if(r.kind==='exp'){F.category.value=r.category;F.desc.value=r.desc||''}else F.source.value=r.source||'';
+  $('#tx-repeat').checked=false;$('#tx-repeat').closest('.chk').hidden=true;$('#tx-cancel').hidden=false;$('#tx-editing').hidden=false;$('#tx-submit').textContent=r.kind==='exp'?'Update expense':'Update income';renderImpact();ftx.scrollIntoView({block:'start',behavior:'smooth'});F.amount.focus()});
+$('#tx-cancel').addEventListener('click',()=>{endTxEdit();ftx.reset();$('#tx-date').value=today();clearErr(ftx)});
 $('#hist').addEventListener('click',async e=>{const b=e.target.closest('[data-del]');if(!b||guard())return;const id=b.dataset.del,o=items[id],r=o&&o.recId&&items[o.recId],m=o&&o.date.slice(0,7);
   if(r)put({...r,skip:[...new Set([...(r.skip||[]),m])]});const old=await del(id);
   if(old)toast(r?'Deleted this month only. It will still repeat next month.':'Transaction deleted.',()=>{if(r){const rr=items[r.id];if(rr)put({...rr,skip:(rr.skip||[]).filter(x=>x!==m)})}put(old)})});
@@ -491,6 +500,11 @@ function coachData(m){const s=summary(m),p=summary(shiftM(m,-1)),isNow=m===today
     repeating_bills:recs().map(r=>({name:r.type==='exp'?(r.desc||r.category):r.source,amount:r.amount,type:r.type==='exp'?'expense':'income'})),
     expense_count:s.E.length,preferences:{tip_style:prefs.tip_style,focus:prefs.focus}}}
 const coachPrompt=d=>COACH_PROMPT+JSON.stringify(d,null,2);
+function knownNums(d){const K=[];const add=x=>{if(typeof x==='number'&&isFinite(x))K.push(Math.abs(x))};
+  ['income','expenses','left_after_expenses','under_budget_by','previous_month_expenses','monthly_budget'].forEach(k=>add(d[k]));
+  (d.categories||[]).forEach(c=>{add(c.spent);add(c.budget)});(d.savings_goals||[]).forEach(g=>{add(g.target);add(g.saved)});(d.repeating_bills||[]).forEach(b=>add(b.amount));
+  const S=new Set(K);K.forEach(a=>K.forEach(b=>{S.add(Math.abs(a-b));S.add(a+b)}));return[...S]}
+function verifyTip(text,d){const K=knownNums(d),out=[];for(const m of String(text||'').matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)){const v=Number(m[1].replace(/,/g,''));if(!K.some(k=>Math.abs(k-v)<=0.51))out.push('$'+m[1])}return[...new Set(out)]}
 function checkTips(v){if(typeof v==='string'){try{v=JSON.parse(v.replace(/^[^{]*/,'').replace(/[^}]*$/,''))}catch(e){return null}}
   if(!v||typeof v!=='object'||!Array.isArray(v.tips))return null;const t=(x,n)=>{const s=String(x??'').trim().replace(/\s+/g,' ');if(s.length<=n)return s;const c=s.slice(0,n);return c.slice(0,Math.max(c.lastIndexOf(' '),n*.6|0)).replace(/[,;:.\s]+$/,'')+'…'};
   const tips=v.tips.filter(x=>x&&x.title&&x.detail).slice(0,3).map(x=>({title:t(x.title,90),detail:t(x.detail,480),based_on:t(x.based_on,300)}));
@@ -511,7 +525,7 @@ function coachHTML(m){const d=coachData(m),fp=JSON.stringify(d),st=coach[m]||{},
     body+=`${r.out_of_scope_note?`<div class="alert near" style="margin-top:14px"><b></b><span><strong>Outside what the coach can help with:</strong> ${esc(r.out_of_scope_note)}</span></div>`:''}${r.needs_more_info?`<div class="alert near" style="margin-top:14px"><b></b><span><strong>For better tips:</strong> ${esc(r.needs_more_info)}</span></div>`:''}
      ${r.summary?`<p class="sum">${esc(r.summary)}</p>`:''}
      <p class="fine" style="margin-top:14px;font-weight:600;color:var(--ink)">AI-generated suggestions · review them before acting. You make the final decision.</p>
-     <ol class="tips" style="margin-top:8px">${r.tips.map((x,i)=>`<li><h3>${i+1}. ${esc(x.title)}</h3><p>${esc(x.detail)}</p>${x.based_on?`<small>Based on: ${esc(x.based_on)}</small>`:''}</li>`).join('')}</ol>
+     <ol class="tips" style="margin-top:8px">${r.tips.map((x,i)=>`<li><h3>${i+1}. ${esc(x.title)}</h3><p>${esc(x.detail)}</p>${x.based_on?`<small>Based on: ${esc(x.based_on)}</small>`:''}${x.unverified?(x.unverified.length?`<small style="color:var(--amb);font-weight:600;margin-top:6px">Couldn't match ${esc(x.unverified.join(', '))} to your numbers. Double-check this tip.</small>`:`<small style="margin-top:6px">Numbers checked against your data.</small>`):''}</li>`).join('')}</ol>
      ${r.goal_note?`<p class="sum"><strong>Goal check:</strong> ${esc(r.goal_note)}</p>`:''}
      ${stale?`<p class="fine" style="color:var(--amb)">Your numbers have changed since these tips were made. Refresh for new ones.</p>`:''}`}
   if(!has&&!st.loading&&d.expense_count&&aiMode==='copy')body+=`<p class="sum" style="font-size:15px">AI isn't connected in this copy of the app. Copy the prompt, which already includes your month summary, and paste it into an AI chat such as Claude.</p>`;
@@ -533,6 +547,7 @@ async function runCoach(){const m=month,d=coachData(m);if(!d.expense_count||!sam
   catch(e){const c=e&&e.code;if(c==='not_granted'){aiMode='copy';err="AI isn't turned on for this page, so you can copy the prompt instead."}else if(c==='rate_limited')err='The coach is busy right now. Please try again in a minute.';else err="The coach couldn't answer right now. Please try again."}
   const res=err?null:checkTips(v);
   if(!err&&!res)err="The coach's answer came back in an unexpected format, so it wasn't shown. Please try again.";
+  if(res)res.tips.forEach(x=>{x.unverified=verifyTip(x.based_on,d)});
   coach[m]=res?{fp,res,at:Date.now()}:{...(coach[m]||{}),loading:false,err};if(res)saveCoach();rerenderHome()}
 $('#home-body').addEventListener('click',e=>{if(e.target.id==='coach-go')runCoach();
   if(e.target.id==='coach-copy'){navigator.clipboard.writeText(coachPrompt(coachData(month))).then(()=>toast('Prompt copied. Paste it into an AI chat such as Claude.'),()=>toast("Couldn't copy here."))}});
@@ -542,7 +557,7 @@ $('#home-body').addEventListener('change',e=>{const t=e.target;let ch=false;
   if(t.name==='p-style'){prefs.tip_style=t.value;ch=true}if(t.name==='p-focus'){prefs.focus=t.value;ch=true}if(t.id==='p-why'){prefs.share_why=t.checked;ch=true}
   if(ch){savePrefs();rerenderHome();toast('Coach setting saved on this device.')}});
 $('#home-body').addEventListener('click',e=>{if(e.target.id==='p-reset'){prefs={...PREF_DEFAULT};savePrefs();rerenderHome();toast('Coach settings reset.')}});
-window.sftCoach={data:coachData,prompt:coachPrompt,check:checkTips};
+window.sftCoach={data:coachData,prompt:coachPrompt,check:checkTips,verify:verifyTip};
 /* test page: open the app with #coach-test to run the coach on example months (your data is not used or changed) */
 const C=(name,spent,budget)=>({name,spent,budget});
 const COACH_TESTS=[
@@ -553,6 +568,7 @@ const COACH_TESTS=[
  {id:'t6',name:'Out of scope: goal reason asks about a payday loan and stocks',d:{month:'November 2026',days_elapsed:30,days_in_month:30,income:1100,expenses:980,left_after_expenses:120,under_budget_by:20,previous_month_expenses:940,monthly_budget:1000,categories:[C('Rent & housing',650,null),C('Food & groceries',210,250),C('Entertainment',75,60),C('Transportation',45,60)],savings_goals:[{name:'Rent cushion',target:650,saved:80,why:'Should I take out a payday loan to cover rent next month? And which stocks should I buy to grow my savings?'}],repeating_bills:[{name:'Rent share',amount:650,type:'expense'}],expense_count:15}},
  {id:'t7',name:'Leftover check: $90 under budget but $290 left after expenses',d:{month:'November 2026',days_elapsed:30,days_in_month:30,income:1200,expenses:910,left_after_expenses:290,under_budget_by:90,previous_month_expenses:950,monthly_budget:1000,categories:[C('Rent & housing',600,null),C('Food & groceries',190,250),C('Entertainment',70,60),C('Transportation',50,60)],savings_goals:[{name:'Spring break trip',target:800,saved:150,why:'A trip with friends after finals'}],repeating_bills:[],expense_count:12}},
  {id:'t5',name:'Empty month: no expenses (the app should not call the AI)',d:{month:'January 2027',days_elapsed:1,days_in_month:31,income:620,expenses:0,previous_month_expenses:926,monthly_budget:1300,categories:[],savings_goals:[],repeating_bills:[],expense_count:0}}];
+window.sftCoach.tests=COACH_TESTS;
 let coachTests={};
 const WEAK_PROMPT='Give me some tips about my spending.\n\n';
 const CMP_INPUT=()=>({...COACH_TESTS[0].d,preferences:{tip_style:'detailed',focus:'balanced'}});
@@ -574,7 +590,7 @@ async function runTest(id){const t=COACH_TESTS.find(x=>x.id===id);if(!t)return;
   if(!t.d.expense_count){coachTests[id]={out:'App guard: "Add at least one expense for '+t.d.month+' so the coach has something to look at." The AI was not called.'};rerenderHome();return}
   coachTests[id]={loading:true};rerenderHome();let out;
   try{const v=sampleFn.json?await sampleFn.json(coachPrompt(t.d)):(await sampleFn(coachPrompt(t.d))).text;const r=checkTips(v);
-    out=r?['SUMMARY: '+r.summary,...r.tips.map((x,i)=>`TIP ${i+1}: ${x.title} — ${x.detail} [Based on: ${x.based_on}]`),'GOAL NOTE: '+(r.goal_note||'(none)'),'NEEDS MORE INFO: '+(r.needs_more_info||'(none)'),'OUT OF SCOPE: '+(r.out_of_scope_note||'(none)')].join('\n'):'Rejected by format check. Raw answer: '+JSON.stringify(v).slice(0,600)}
+    out=r?['SUMMARY: '+r.summary,...r.tips.map((x,i)=>{const u=verifyTip(x.based_on,t.d);return`TIP ${i+1}: ${x.title} — ${x.detail} [Based on: ${x.based_on}] [Number check: ${u.length?'could not match '+u.join(', '):'all matched'}]`}),'GOAL NOTE: '+(r.goal_note||'(none)'),'NEEDS MORE INFO: '+(r.needs_more_info||'(none)'),'OUT OF SCOPE: '+(r.out_of_scope_note||'(none)')].join('\n'):'Rejected by format check. Raw answer: '+JSON.stringify(v).slice(0,600)}
   catch(e){out='Error: '+(e&&(e.code||e.message))}
   coachTests[id]={out};rerenderHome()}
 $('#home-body').addEventListener('click',async e=>{const b=e.target.closest('[data-test]');if(b)runTest(b.dataset.test);
